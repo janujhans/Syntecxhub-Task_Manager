@@ -1,5 +1,5 @@
 import { Dialog } from "@headlessui/react";
-import React from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import Button from "./Button";
 import Loading from "./Loading";
@@ -7,8 +7,12 @@ import ModalWrapper from "./ModalWrapper";
 import Textbox from "./Textbox";
 import { useChangePasswordMutation } from "../redux/slices/api/userApiSlice";
 import { toast } from "sonner";
+import { FiEye, FiEyeOff } from "react-icons/fi";
 
 const ChangePassword = ({ open, setOpen }) => {
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   const {
     register,
     handleSubmit,
@@ -46,28 +50,61 @@ const ChangePassword = ({ open, setOpen }) => {
             Change Passowrd
           </Dialog.Title>
           <div className='mt-2 flex flex-col gap-6'>
-            <Textbox
-              placeholder='New Passowrd'
-              type='password'
-              name='password'
-              label='New Passowrd'
-              className='w-full rounded'
-              register={register("password", {
-                required: "New Passowrd is required!",
-              })}
-              error={errors.password ? errors.password.message : ""}
-            />
-            <Textbox
-              placeholder='Confirm New Passowrd'
-              type='password'
-              name='cpass'
-              label='Confirm New Passowrd'
-              className='w-full rounded'
-              register={register("cpass", {
-                required: "Confirm New Passowrd is required!",
-              })}
-              error={errors.cpass ? errors.cpass.message : ""}
-            />
+            <div className='w-full flex flex-col gap-1'>
+              <span className='text-slate-900 dark:text-gray-500'>
+                New Passowrd
+              </span>
+              <div className='relative'>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  placeholder='New Passowrd'
+                  className='w-full rounded bg-transparent px-3 py-2.5 2xl:py-3 border border-gray-300 dark:border-gray-600 placeholder-gray-300 dark:placeholder-gray-700 text-gray-900 dark:text-white outline-none text-base focus:ring-2 ring-blue-300 pr-10'
+                  {...register("password", {
+                    required: "New Passowrd is required!",
+                  })}
+                />
+                <button
+                  type='button'
+                  className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-500'
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  {showPassword ? <FiEyeOff /> : <FiEye />}
+                </button>
+              </div>
+              {errors.password && (
+                <span className='text-xs text-[#f64949fe] mt-0.5'>
+                  {errors.password.message}
+                </span>
+              )}
+            </div>
+
+            <div className='w-full flex flex-col gap-1'>
+              <span className='text-slate-900 dark:text-gray-500'>
+                Confirm New Passowrd
+              </span>
+              <div className='relative'>
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder='Confirm New Passowrd'
+                  className='w-full rounded bg-transparent px-3 py-2.5 2xl:py-3 border border-gray-300 dark:border-gray-600 placeholder-gray-300 dark:placeholder-gray-700 text-gray-900 dark:text-white outline-none text-base focus:ring-2 ring-blue-300 pr-10'
+                  {...register("cpass", {
+                    required: "Confirm New Passowrd is required!",
+                  })}
+                />
+                <button
+                  type='button'
+                  className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-500'
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                >
+                  {showConfirmPassword ? <FiEyeOff /> : <FiEye />}
+                </button>
+              </div>
+              {errors.cpass && (
+                <span className='text-xs text-[#f64949fe] mt-0.5'>
+                  {errors.cpass.message}
+                </span>
+              )}
+            </div>
           </div>
 
           {isLoading ? (

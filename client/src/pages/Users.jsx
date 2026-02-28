@@ -149,18 +149,18 @@ const Users = () => {
     </div>
   ) : (
     <>
-      <div className='w-full md:px-1 px-0 mb-6'>
-        <div className='flex items-center justify-between mb-8'>
+      <div className='w-full md:px-1 px-0 mb-6 animate-fade-in-up'>
+        <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-8'>
           <Title title='  Team Members' />
 
           <Button
             label='Add New User'
             icon={<IoMdAdd className='text-lg' />}
-            className='flex flex-row-reverse gap-1 items-center bg-blue-600 text-white rounded-md 2xl:py-2.5'
+            className='flex flex-row-reverse gap-1 items-center bg-blue-600 text-white rounded-md 2xl:py-2.5 self-start sm:self-auto'
             onClick={() => setOpen(true)}
           />
         </div>
-        <div className='bg-white dark:bg-[#1f1f1f] px-2 md:px-4 py-4 shadow rounded'>
+        <div className='surface-card px-2 md:px-4 py-4'>
           <div className='overflow-x-auto'>
             <table className='w-full mb-5'>
               <TableHeader />

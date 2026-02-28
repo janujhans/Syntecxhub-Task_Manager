@@ -3,6 +3,7 @@ import {
   activateUserProfile,
   changeUserPassword,
   deleteUserProfile,
+  forgotPassword,
   getNotificationsList,
   getTeamList,
   getUserTaskStatus,
@@ -10,6 +11,7 @@ import {
   logoutUser,
   markNotificationRead,
   registerUser,
+  resetPassword,
   updateUserProfile,
 } from "../controllers/userController.js";
 import { isAdminRoute, protectRoute } from "../middleware/authMiddleware.js";
@@ -19,6 +21,8 @@ const router = express.Router();
 router.post("/register", registerUser);
 router.post("/login", loginUser);
 router.post("/logout", logoutUser);
+router.post("/forgot-password", forgotPassword);
+router.post("/reset-password/:token", resetPassword);
 
 router.get("/get-team", protectRoute, isAdminRoute, getTeamList);
 router.get("/notifications", protectRoute, getNotificationsList);

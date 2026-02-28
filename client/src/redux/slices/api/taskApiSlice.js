@@ -21,6 +21,15 @@ export const postApiSlice = apiSlice.injectEndpoints({
       }),
     }),
 
+    importDemoTasks: builder.mutation({
+      query: (data = {}) => ({
+        url: `${TASKS_URL}/import-demo`,
+        method: "POST",
+        body: data,
+        credentials: "include",
+      }),
+    }),
+
     updateTask: builder.mutation({
       query: (data) => ({
         url: `${TASKS_URL}/update/${data._id}`,
@@ -31,8 +40,17 @@ export const postApiSlice = apiSlice.injectEndpoints({
     }),
 
     getAllTask: builder.query({
-      query: ({ strQuery, isTrashed, search }) => ({
-        url: `${TASKS_URL}?stage=${strQuery}&isTrashed=${isTrashed}&search=${search}`,
+      query: ({
+        strQuery,
+        isTrashed,
+        search,
+        category,
+        includeArchived,
+        priority,
+        dateFrom,
+        dateTo,
+      }) => ({
+        url: `${TASKS_URL}?stage=${strQuery || ""}&isTrashed=${isTrashed || ""}&search=${search || ""}&category=${category || ""}&includeArchived=${includeArchived || ""}&priority=${priority || ""}&dateFrom=${dateFrom || ""}&dateTo=${dateTo || ""}`,
         method: "GET",
         credentials: "include",
       }),
@@ -97,6 +115,24 @@ export const postApiSlice = apiSlice.injectEndpoints({
       }),
     }),
 
+    changeTaskDate: builder.mutation({
+      query: (data) => ({
+        url: `${TASKS_URL}/change-date/${data?.id}`,
+        method: "PUT",
+        body: data,
+        credentials: "include",
+      }),
+    }),
+
+    toggleArchiveTask: builder.mutation({
+      query: (data) => ({
+        url: `${TASKS_URL}/archive/${data?.id}`,
+        method: "PUT",
+        body: data,
+        credentials: "include",
+      }),
+    }),
+
     changeSubTaskStatus: builder.mutation({
       query: (data) => ({
         url: `${TASKS_URL}/change-status/${data?.id}/${data?.subId}`,
@@ -116,9 +152,12 @@ export const {
   useTrashTastMutation,
   useDeleteRestoreTastMutation,
   useDuplicateTaskMutation,
+  useImportDemoTasksMutation,
   useUpdateTaskMutation,
   useGetSingleTaskQuery,
   useGetDasboardStatsQuery,
   useChangeTaskStageMutation,
+  useChangeTaskDateMutation,
+  useToggleArchiveTaskMutation,
   useChangeSubTaskStatusMutation,
 } = postApiSlice;

@@ -6,6 +6,7 @@ const initialState = {
     : null,
 
   isSidebarOpen: false,
+  isSidebarCollapsed: localStorage.getItem("isSidebarCollapsed") === "true",
 };
 
 const authSlice = createSlice({
@@ -23,9 +24,14 @@ const authSlice = createSlice({
     setOpenSidebar: (state, action) => {
       state.isSidebarOpen = action.payload;
     },
+    setSidebarCollapsed: (state, action) => {
+      state.isSidebarCollapsed = action.payload;
+      localStorage.setItem("isSidebarCollapsed", JSON.stringify(action.payload));
+    },
   },
 });
 
-export const { setCredentials, logout, setOpenSidebar } = authSlice.actions;
+export const { setCredentials, logout, setOpenSidebar, setSidebarCollapsed } =
+  authSlice.actions;
 
 export default authSlice.reducer;

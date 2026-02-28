@@ -1,7 +1,8 @@
 import clsx from "clsx";
 import React from "react";
-import { FaTasks, FaTrashAlt, FaUsers } from "react-icons/fa";
+import { FaCalendarAlt, FaTasks, FaTrashAlt, FaUsers } from "react-icons/fa";
 import {
+  MdAdminPanelSettings,
   MdDashboard,
   MdOutlineAddTask,
   MdOutlinePendingActions,
@@ -15,6 +16,11 @@ import { IoCheckmarkDoneOutline } from "react-icons/io5";
 
 const linkData = [
   {
+    label: "Admin",
+    link: "admin",
+    icon: <MdAdminPanelSettings />,
+  },
+  {
     label: "Dashboard",
     link: "dashboard",
     icon: <MdDashboard />,
@@ -23,6 +29,11 @@ const linkData = [
     label: "Tasks",
     link: "tasks",
     icon: <FaTasks />,
+  },
+  {
+    label: "Calendar",
+    link: "calendar",
+    icon: <FaCalendarAlt />,
   },
   {
     label: "Completed",
@@ -56,13 +67,24 @@ const linkData = [
   },
 ];
 
-const Sidebar = () => {
+const Sidebar = ({ collapsed = false }) => {
   const { user } = useSelector((state) => state.auth);
 
   const dispatch = useDispatch();
   const location = useLocation();
   const path = location.pathname.split("/")[1];
-  const sidebarLinks = user?.isAdmin ? linkData : linkData.slice(0, 5);
+  const sidebarLinks = user?.isAdmin
+    ? linkData
+    : linkData.filter((item) =>
+        [
+          "dashboard",
+          "tasks",
+          "calendar",
+          "completed/completed",
+          "in-progress/in progress",
+          "todo/todo",
+        ].includes(item.link)
+      );
 
   const closeSidebar = () => {
     dispatch(setOpenSidebar(false));
@@ -74,23 +96,36 @@ const Sidebar = () => {
         onClick={closeSidebar}
         to={el.link}
         className={clsx(
-          "w-fult lg:w-3/4 flex gap-2 px-3 py-2 rounded-full items-center text-gray-800 dark:text-gray-400 text-base hover:bg-[#2564ed2d]",
-          path === el.link.split("/")[0] ? "bg-blue-700 text-white" : ""
+          "sidebar-link w-full lg:w-[90%] flex gap-2 px-3 py-2 rounded-full items-center text-slate-700 dark:text-slate-200 text-base",
+          collapsed ? "justify-center" : "",
+          path === el.link.split("/")[0] ? "sidebar-link-active" : ""
         )}
       >
-        {el.icon}
-        <span className='hover:text-[#2564ed]'>{el.label}</span>
+        <span className='sidebar-icon'>{el.icon}</span>
+        <span
+          className={clsx(
+            "transition-all duration-300 whitespace-nowrap",
+            collapsed ? "w-0 opacity-0 overflow-hidden" : "w-auto opacity-100"
+          )}
+        >
+          {el.label}
+        </span>
       </Link>
     );
   };
 
   return (
     <div className='w-full h-full flex flex-col gap-6 p-5'>
-      <h1 className='flex gap-1 items-center'>
+      <h1 className={clsx("flex gap-1 items-center", collapsed ? "justify-center" : "")}>
         <p className='bg-blue-600 p-2 rounded-full'>
           <MdOutlineAddTask className='text-white text-2xl font-black' />
         </p>
-        <span className='text-2xl font-bold text-black dark:text-white'>
+        <span
+          className={clsx(
+            "text-2xl font-bold text-slate-800 dark:text-slate-100 transition-all duration-300 whitespace-nowrap",
+            collapsed ? "w-0 opacity-0 overflow-hidden" : "w-auto opacity-100"
+          )}
+        >
           TaskMe
         </span>
       </h1>
@@ -102,9 +137,22 @@ const Sidebar = () => {
       </div>
 
       <div className=''>
-        <button className='w-full flex gap-2 p-2 items-center text-lg text-gray-800 dark:text-white'>
+        <button
+          className={clsx(
+            "w-full flex gap-2 p-2 items-center text-lg text-slate-300 transition-all duration-200",
+            "dark:text-slate-300 text-slate-600",
+            collapsed ? "justify-center" : ""
+          )}
+        >
           <MdSettings />
-          <span>Settings</span>
+          <span
+            className={clsx(
+              "transition-all duration-300 whitespace-nowrap",
+              collapsed ? "w-0 opacity-0 overflow-hidden" : "w-auto opacity-100"
+            )}
+          >
+            Settings
+          </span>
         </button>
       </div>
     </div>

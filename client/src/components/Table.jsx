@@ -8,6 +8,7 @@ import {
 import { toast } from "sonner";
 import { useTrashTastMutation } from "../redux/slices/api/taskApiSlice.js";
 import { BGS, PRIOTITYSTYELS, TASK_TYPE, formatDate } from "../utils/index.js";
+import EmptyState from "./EmptyState.jsx";
 
 import { Button, ConfirmatioDialog, UserInfo } from "./index";
 import { AddTask, TaskAssets, TaskColor } from "./tasks";
@@ -59,6 +60,7 @@ const Table = ({ tasks }) => {
     <thead className='w-full border-b border-gray-300 dark:border-gray-600'>
       <tr className='w-full text-black dark:text-white  text-left'>
         <th className='py-2'>Task Title</th>
+        <th className='py-2'>Category</th>
         <th className='py-2'>Priority</th>
         <th className='py-2 line-clamp-1'>Created At</th>
         <th className='py-2'>Assets</th>
@@ -81,6 +83,12 @@ const Table = ({ tasks }) => {
       </td>
 
       <td className='py-2'>
+        <span className='text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-800'>
+          {task?.category || "General"}
+        </span>
+      </td>
+
+      <td className='py-2'>
         <div className={"flex gap-1 items-center"}>
           <span className={clsx("text-lg", PRIOTITYSTYELS[task?.priority])}>
             {ICONS[task?.priority]}
@@ -88,6 +96,11 @@ const Table = ({ tasks }) => {
           <span className='capitalize line-clamp-1'>
             {task?.priority} Priority
           </span>
+          {task?.isArchived && (
+            <span className='text-xs px-2 py-0.5 rounded-full bg-gray-200 text-gray-700'>
+              archived
+            </span>
+          )}
         </div>
       </td>
 
@@ -141,17 +154,24 @@ const Table = ({ tasks }) => {
 
   return (
     <>
-      <div className='bg-white  px-2 md:px-4 pt-4 pb-9 shadow-md rounded'>
-        <div className='overflow-x-auto'>
-          <table className='w-full '>
-            <TableHeader />
-            <tbody>
-              {tasks.map((task, index) => (
-                <TableRow key={index} task={task} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <div className='surface-card px-2 md:px-4 pt-4 pb-9 animate-fade-in-up card-hover-lift'>
+        {tasks?.length ? (
+          <div className='overflow-x-auto'>
+            <table className='w-full '>
+              <TableHeader />
+              <tbody>
+                {tasks.map((task, index) => (
+                  <TableRow key={index} task={task} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            title='No tasks available'
+            message='Try changing filters or creating a new task.'
+          />
+        )}
       </div>
 
       <ConfirmatioDialog

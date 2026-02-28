@@ -1,4 +1,5 @@
 import asyncHandler from "express-async-handler";
+import crypto from "crypto";
 import Notice from "../models/notis.js";
 import User from "../models/userModel.js";
 import createJWT from "../utils/index.js";
@@ -39,7 +40,7 @@ const loginUser = asyncHandler(async (req, res) => {
 
 // POST - Register a new user
 const registerUser = asyncHandler(async (req, res) => {
-  const { name, email, password, isAdmin, role, title } = req.body;
+  const { name, email, password, role, title, avatar } = req.body;
 
   const userExists = await User.findOne({ email });
 
@@ -53,14 +54,14 @@ const registerUser = asyncHandler(async (req, res) => {
     name,
     email,
     password,
-    isAdmin,
+    // Prevent public signup from creating admin users.
+    isAdmin: false,
     role,
     title,
+    avatar: avatar || "",
   });
 
   if (user) {
-    isAdmin ? createJWT(res, user._id) : null;
-
     user.password = undefined;
 
     res.status(201).json(user);
@@ -79,6 +80,62 @@ const logoutUser = (req, res) => {
   });
   res.status(200).json({ message: "Logged out successfully" });
 };
+
+const forgotPassword = asyncHandler(async (req, res) => {
+  const { email } = req.body;
+
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    return res.status(404).json({
+      status: false,
+      message: "No account found with that email address.",
+    });
+  }
+
+  const resetToken = user.generateResetToken();
+  await user.save({ validateBeforeSave: false });
+
+  const clientUrl = process.env.CLIENT_URL || "http://localhost:3000";
+  const resetUrl = `${clientUrl}/reset-password/${resetToken}`;
+
+  // For demo/local setups, return reset URL directly.
+  res.status(200).json({
+    status: true,
+    message: "Password reset link generated successfully.",
+    resetUrl,
+  });
+});
+
+const resetPassword = asyncHandler(async (req, res) => {
+  const resetPasswordToken = crypto
+    .createHash("sha256")
+    .update(req.params.token)
+    .digest("hex");
+
+  const user = await User.findOne({
+    resetPasswordToken,
+    resetPasswordExpire: { $gt: Date.now() },
+  });
+
+  if (!user) {
+    return res.status(400).json({
+      status: false,
+      message: "Invalid or expired reset token.",
+    });
+  }
+
+  user.password = req.body.password;
+  user.resetPasswordToken = undefined;
+  user.resetPasswordExpire = undefined;
+
+  await user.save();
+
+  res.status(200).json({
+    status: true,
+    message: "Password reset successfully. Please log in.",
+  });
+});
 
 // @GET -   Get user profile
 // const getUserProfile = asyncHandler(async (req, res) => {
@@ -112,7 +169,9 @@ const getTeamList = asyncHandler(async (req, res) => {
     query = { ...query, ...searchQuery };
   }
 
-  const user = await User.find(query).select("name title role email isActive");
+  const user = await User.find(query).select(
+    "name title role email isActive avatar"
+  );
 
   res.status(201).json(user);
 });
@@ -184,6 +243,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
     // user.email = req.body.email || user.email;
     user.title = req.body.title || user.title;
     user.role = req.body.role || user.role;
+    user.avatar = req.body.avatar ?? user.avatar;
 
     const updatedUser = await user.save();
 
@@ -226,18 +286,10 @@ const activateUserProfile = asyncHandler(async (req, res) => {
 const changeUserPassword = asyncHandler(async (req, res) => {
   const { userId } = req.user;
 
-  // Remove this condition
-  if (userId === "65ff94c7bb2de638d0c73f63") {
-    return res.status(404).json({
-      status: false,
-      message: "This is a test user. You can not chnage password. Thank you!!!",
-    });
-  }
-
   const user = await User.findById(userId);
 
   if (user) {
-    user.password = req.body.password;
+    user.password = req.body.password || req.body.newPassword;
 
     await user.save();
 
@@ -265,6 +317,7 @@ export {
   activateUserProfile,
   changeUserPassword,
   deleteUserProfile,
+  forgotPassword,
   getNotificationsList,
   getTeamList,
   getUserTaskStatus,
@@ -272,5 +325,6 @@ export {
   logoutUser,
   markNotificationRead,
   registerUser,
+  resetPassword,
   updateUserProfile,
 };

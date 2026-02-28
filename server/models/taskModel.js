@@ -9,6 +9,12 @@ const taskSchema = new Schema(
       default: "normal",
       enum: ["high", "medium", "normal", "low"],
     },
+    category: { type: String, default: "General" },
+    recurring: {
+      type: String,
+      default: "none",
+      enum: ["none", "daily", "weekly", "monthly"],
+    },
     stage: {
       type: String,
       default: "todo",
@@ -46,6 +52,7 @@ const taskSchema = new Schema(
     links: [String],
     team: [{ type: Schema.Types.ObjectId, ref: "User" }],
     isTrashed: { type: Boolean, default: false },
+    isArchived: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

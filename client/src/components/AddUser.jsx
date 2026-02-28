@@ -104,6 +104,15 @@ const AddUser = ({ open, setOpen, userData }) => {
               })}
               error={errors.role ? errors.role.message : ""}
             />
+            <Textbox
+              placeholder='https://example.com/avatar.jpg'
+              type='text'
+              name='avatar'
+              label='Avatar URL'
+              className='w-full rounded'
+              register={register("avatar")}
+              error={errors.avatar ? errors.avatar.message : ""}
+            />
           </div>
 
           {isLoading || isUpdating ? (

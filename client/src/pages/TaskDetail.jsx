@@ -20,6 +20,7 @@ import {
   useChangeSubTaskStatusMutation,
   useGetSingleTaskQuery,
   usePostTaskActivityMutation,
+  useToggleArchiveTaskMutation,
 } from "../redux/slices/api/taskApiSlice";
 import {
   PRIOTITYSTYELS,
@@ -202,6 +203,8 @@ const TaskDetail = () => {
   const { data, isLoading, refetch } = useGetSingleTaskQuery(id);
   const [subTaskAction, { isLoading: isSubmitting }] =
     useChangeSubTaskStatusMutation();
+  const [toggleArchiveTask, { isLoading: isArchiving }] =
+    useToggleArchiveTaskMutation();
 
   const [selected, setSelected] = useState(0);
   const task = data?.task || [];
@@ -226,9 +229,24 @@ const TaskDetail = () => {
   };
 
   if (isLoading)
-    <div className='py-10'>
-      <Loading />
-    </div>;
+    return (
+      <div className='py-10'>
+        <Loading />
+      </div>
+    );
+
+  const handleArchiveToggle = async () => {
+    try {
+      const res = await toggleArchiveTask({
+        id: task?._id,
+        archived: !task?.isArchived,
+      }).unwrap();
+      toast.success(res?.message);
+      refetch();
+    } catch (err) {
+      toast.error(err?.data?.message || err.error);
+    }
+  };
 
   const percentageCompleted =
     task?.subTasks?.length === 0
@@ -265,6 +283,21 @@ const TaskDetail = () => {
                 <p className='text-gray-500'>
                   Created At: {new Date(task?.date).toDateString()}
                 </p>
+                <div className='flex items-center gap-4'>
+                  <span className='px-3 py-1 rounded-full text-sm bg-emerald-100 text-emerald-800'>
+                    Category: {task?.category || "General"}
+                  </span>
+                  <span className='px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800'>
+                    Recurring: {task?.recurring || "none"}
+                  </span>
+                  <button
+                    disabled={isArchiving}
+                    onClick={handleArchiveToggle}
+                    className='px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-50'
+                  >
+                    {task?.isArchived ? "Unarchive Task" : "Archive Task"}
+                  </button>
+                </div>
 
                 <div className='flex items-center gap-8 p-4 border-y border-gray-200'>
                   <div className='space-x-2'>

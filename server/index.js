@@ -14,10 +14,16 @@ dbConnection();
 const port = process.env.PORT || 5000;
 
 const app = express();
+const allowedOrigins = [
+  "https://mern-task-manager-app.netlify.app",
+  "http://localhost:3000",
+  "http://localhost:3001",
+  "http://localhost:5173",
+];
 
 app.use(
   cors({
-    origin: ["https://mern-task-manager-app.netlify.app", "http://localhost:3000", "http://localhost:3001"],
+    origin: allowedOrigins,
     methods: ["GET", "POST", "DELETE", "PUT"],
     credentials: true,
   })

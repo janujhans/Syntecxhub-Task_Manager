@@ -6,8 +6,18 @@ import User from "../models/userModel.js";
 const createTask = asyncHandler(async (req, res) => {
   try {
     const { userId } = req.user;
-    const { title, team, stage, date, priority, assets, links, description } =
-      req.body;
+    const {
+      title,
+      team,
+      stage,
+      date,
+      priority,
+      category,
+      recurring,
+      assets,
+      links,
+      description,
+    } = req.body;
 
     //alert users of the task
     let text = "New task has been assigned to you";
@@ -38,6 +48,8 @@ const createTask = asyncHandler(async (req, res) => {
       stage: stage.toLowerCase(),
       date,
       priority: priority.toLowerCase(),
+      category: category || "General",
+      recurring: (recurring || "none").toLowerCase(),
       assets,
       activities: activity,
       links: newLinks || [],
@@ -130,8 +142,19 @@ const duplicateTask = asyncHandler(async (req, res) => {
 
 const updateTask = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { title, date, team, stage, priority, assets, links, description } =
-    req.body;
+  const { userId } = req.user;
+  const {
+    title,
+    date,
+    team,
+    stage,
+    priority,
+    category,
+    recurring,
+    assets,
+    links,
+    description,
+  } = req.body;
 
   try {
     const task = await Task.findById(id);
@@ -145,11 +168,18 @@ const updateTask = asyncHandler(async (req, res) => {
     task.title = title;
     task.date = date;
     task.priority = priority.toLowerCase();
+    task.category = category || task.category;
+    task.recurring = (recurring || task.recurring || "none").toLowerCase();
     task.assets = assets;
     task.stage = stage.toLowerCase();
     task.team = team;
     task.links = newLinks;
     task.description = description;
+    task.activities.push({
+      type: "in progress",
+      activity: "Task details updated.",
+      by: userId,
+    });
 
     await task.save();
 
@@ -165,10 +195,16 @@ const updateTaskStage = asyncHandler(async (req, res) => {
   try {
     const { id } = req.params;
     const { stage } = req.body;
+    const { userId } = req.user;
 
     const task = await Task.findById(id);
 
     task.stage = stage.toLowerCase();
+    task.activities.push({
+      type: stage.toLowerCase() === "completed" ? "completed" : "in progress",
+      activity: `Task status changed to ${stage}.`,
+      by: userId,
+    });
 
     await task.save();
 
@@ -184,8 +220,9 @@ const updateSubTaskStage = asyncHandler(async (req, res) => {
   try {
     const { taskId, subTaskId } = req.params;
     const { status } = req.body;
+    const { userId } = req.user;
 
-    await Task.findOneAndUpdate(
+    const task = await Task.findOneAndUpdate(
       {
         _id: taskId,
         "subTasks._id": subTaskId,
@@ -194,8 +231,18 @@ const updateSubTaskStage = asyncHandler(async (req, res) => {
         $set: {
           "subTasks.$.isCompleted": status,
         },
-      }
+      },
+      { new: true }
     );
+
+    task.activities.push({
+      type: status ? "completed" : "in progress",
+      activity: status
+        ? "A sub-task was marked done."
+        : "A sub-task was marked in progress.",
+      by: userId,
+    });
+    await task.save();
 
     res.status(200).json({
       status: true,
@@ -212,6 +259,7 @@ const updateSubTaskStage = asyncHandler(async (req, res) => {
 const createSubTask = asyncHandler(async (req, res) => {
   const { title, tag, date } = req.body;
   const { id } = req.params;
+  const { userId } = req.user;
 
   try {
     const newSubTask = {
@@ -224,6 +272,11 @@ const createSubTask = asyncHandler(async (req, res) => {
     const task = await Task.findById(id);
 
     task.subTasks.push(newSubTask);
+    task.activities.push({
+      type: "assigned",
+      activity: `Sub-task "${title}" added.`,
+      by: userId,
+    });
 
     await task.save();
 
@@ -237,15 +290,47 @@ const createSubTask = asyncHandler(async (req, res) => {
 
 const getTasks = asyncHandler(async (req, res) => {
   const { userId, isAdmin } = req.user;
-  const { stage, isTrashed, search } = req.query;
+  const {
+    stage,
+    isTrashed,
+    search,
+    category,
+    includeArchived,
+    priority,
+    dateFrom,
+    dateTo,
+  } = req.query;
 
-  let query = { isTrashed: isTrashed ? true : false };
+  let query = {
+    isTrashed: isTrashed ? true : false,
+  };
+
+  if (includeArchived !== "true") {
+    query.isArchived = false;
+  }
 
   if (!isAdmin) {
     query.team = { $all: [userId] };
   }
   if (stage) {
     query.stage = stage;
+  }
+  if (priority) {
+    query.priority = priority.toLowerCase();
+  }
+  if (category) {
+    query.category = { $regex: category, $options: "i" };
+  }
+  if (dateFrom || dateTo) {
+    query.date = {};
+    if (dateFrom) {
+      query.date.$gte = new Date(dateFrom);
+    }
+    if (dateTo) {
+      const end = new Date(dateTo);
+      end.setHours(23, 59, 59, 999);
+      query.date.$lte = end;
+    }
   }
 
   if (search) {
@@ -254,6 +339,7 @@ const getTasks = asyncHandler(async (req, res) => {
         { title: { $regex: search, $options: "i" } },
         { stage: { $regex: search, $options: "i" } },
         { priority: { $regex: search, $options: "i" } },
+        { category: { $regex: search, $options: "i" } },
       ],
     };
     query = { ...query, ...searchQuery };
@@ -382,6 +468,7 @@ const dashboardStatistics = asyncHandler(async (req, res) => {
     const allTasks = isAdmin
       ? await Task.find({
           isTrashed: false,
+          isArchived: false,
         })
           .populate({
             path: "team",
@@ -390,6 +477,7 @@ const dashboardStatistics = asyncHandler(async (req, res) => {
           .sort({ _id: -1 })
       : await Task.find({
           isTrashed: false,
+          isArchived: false,
           team: { $all: [userId] },
         })
           .populate({
@@ -446,6 +534,182 @@ const dashboardStatistics = asyncHandler(async (req, res) => {
   }
 });
 
+const updateTaskDate = asyncHandler(async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { date } = req.body;
+    const { userId, isAdmin } = req.user;
+
+    const task = await Task.findById(id);
+
+    if (!task) {
+      return res.status(404).json({ status: false, message: "Task not found" });
+    }
+
+    if (!isAdmin) {
+      const hasAccess = task.team.some((memberId) => memberId.toString() === userId);
+      if (!hasAccess) {
+        return res.status(403).json({
+          status: false,
+          message: "Not authorized to update this task date.",
+        });
+      }
+    }
+
+    task.date = new Date(date);
+    task.activities.push({
+      type: "in progress",
+      activity: `Task due date updated to ${new Date(date).toDateString()}.`,
+      by: userId,
+    });
+    await task.save();
+
+    res.status(200).json({
+      status: true,
+      message: "Task date updated successfully.",
+      task,
+    });
+  } catch (error) {
+    return res.status(400).json({ status: false, message: error.message });
+  }
+});
+
+const toggleArchiveTask = asyncHandler(async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { archived } = req.body;
+    const { userId } = req.user;
+
+    const task = await Task.findById(id);
+
+    if (!task) {
+      return res.status(404).json({ status: false, message: "Task not found" });
+    }
+
+    task.isArchived = Boolean(archived);
+    task.activities.push({
+      type: task.isArchived ? "completed" : "started",
+      activity: task.isArchived
+        ? "Task archived."
+        : "Task moved out of archive.",
+      by: userId,
+    });
+    await task.save();
+
+    return res.status(200).json({
+      status: true,
+      message: task.isArchived ? "Task archived." : "Task restored from archive.",
+      task,
+    });
+  } catch (error) {
+    return res.status(400).json({ status: false, message: error.message });
+  }
+});
+
+const importDemoTodos = asyncHandler(async (req, res) => {
+  try {
+    const { userId } = req.user;
+    const { limit = 25, clearExisting = false } = req.body ?? {};
+
+    const parsedLimit = Math.min(Math.max(Number(limit) || 25, 1), 200);
+
+    if (clearExisting) {
+      await Task.deleteMany({});
+    }
+
+    const response = await fetch("https://jsonplaceholder.typicode.com/todos");
+
+    if (!response.ok) {
+      return res.status(502).json({
+        status: false,
+        message: "Failed to fetch demo todos from JSONPlaceholder.",
+      });
+    }
+
+    const todos = await response.json();
+    const selectedTodos = todos.slice(0, parsedLimit);
+
+    const toPriority = (todoId) => {
+      if (todoId % 5 === 0) return "high";
+      if (todoId % 3 === 0) return "medium";
+      return "low";
+    };
+
+    const toStage = (todo) => {
+      if (todo.completed) return "completed";
+      return todo.id % 2 === 0 ? "in progress" : "todo";
+    };
+
+    const buildEnglishTitle = (todo) => {
+      const actions = [
+        "Review",
+        "Update",
+        "Plan",
+        "Prepare",
+        "Track",
+        "Organize",
+        "Finalize",
+        "Coordinate",
+      ];
+      const subjects = [
+        "project timeline",
+        "team meeting notes",
+        "client follow-up",
+        "weekly report",
+        "release checklist",
+        "task backlog",
+        "quality review",
+        "sprint goals",
+      ];
+
+      const action = actions[todo.id % actions.length];
+      const subject = subjects[todo.id % subjects.length];
+
+      return `${action} ${subject} #${todo.id}`;
+    };
+
+    const now = Date.now();
+    const payload = selectedTodos.map((todo, index) => ({
+      title: buildEnglishTitle(todo),
+      description: `US English demo task imported from JSONPlaceholder item #${todo.id}.`,
+      date: new Date(now + index * 24 * 60 * 60 * 1000),
+      stage: toStage(todo),
+      priority: toPriority(todo.id),
+      category: "Demo",
+      recurring: "none",
+      team: [userId],
+      activities: [
+        {
+          type: "assigned",
+          activity: "Task imported from demo API.",
+          by: userId,
+          date: new Date(),
+        },
+      ],
+      links: [`https://jsonplaceholder.typicode.com/todos/${todo.id}`],
+      assets: [],
+      subTasks: [],
+      isTrashed: false,
+    }));
+
+    const insertedTasks = await Task.insertMany(payload);
+
+    await User.findByIdAndUpdate(userId, {
+      $addToSet: {
+        tasks: { $each: insertedTasks.map((task) => task._id) },
+      },
+    });
+
+    return res.status(201).json({
+      status: true,
+      message: `Imported ${insertedTasks.length} demo tasks successfully.`,
+      imported: insertedTasks.length,
+    });
+  } catch (error) {
+    return res.status(500).json({ status: false, message: error.message });
+  }
+});
+
 export {
   createSubTask,
   createTask,
@@ -457,6 +721,9 @@ export {
   postTaskActivity,
   trashTask,
   updateSubTaskStage,
+  updateTaskDate,
+  toggleArchiveTask,
   updateTask,
   updateTaskStage,
+  importDemoTodos,
 };

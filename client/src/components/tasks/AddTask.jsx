@@ -25,6 +25,7 @@ import UserList from "./UsersSelect";
 
 const LISTS = ["TODO", "IN PROGRESS", "COMPLETED"];
 const PRIORIRY = ["HIGH", "MEDIUM", "NORMAL", "LOW"];
+const RECURRING = ["NONE", "DAILY", "WEEKLY", "MONTHLY"];
 
 const uploadedFileURLs = [];
 
@@ -66,6 +67,8 @@ const AddTask = ({ open, setOpen, task }) => {
     team: [],
     stage: "",
     priority: "",
+    category: task?.category || "General",
+    recurring: task?.recurring?.toUpperCase() || RECURRING[0],
     assets: [],
     description: "",
     links: "",
@@ -82,6 +85,9 @@ const AddTask = ({ open, setOpen, task }) => {
     task?.priority?.toUpperCase() || PRIORIRY[2]
   );
   const [assets, setAssets] = useState([]);
+  const [recurring, setRecurring] = useState(
+    task?.recurring?.toUpperCase() || RECURRING[0]
+  );
   const [uploading, setUploading] = useState(false);
 
   const [createTask, { isLoading }] = useCreateTaskMutation();
@@ -89,6 +95,8 @@ const AddTask = ({ open, setOpen, task }) => {
   const URLS = task?.assets ? [...task.assets] : [];
 
   const handleOnSubmit = async (data) => {
+    uploadedFileURLs.length = 0;
+
     for (const file of assets) {
       setUploading(true);
       try {
@@ -108,6 +116,7 @@ const AddTask = ({ open, setOpen, task }) => {
         team,
         stage,
         priority,
+        recurring,
       };
       console.log(data, newData);
       const res = task?._id
@@ -165,6 +174,27 @@ const AddTask = ({ open, setOpen, task }) => {
                 lists={PRIORIRY}
                 selected={priority}
                 setSelected={setPriority}
+              />
+            </div>
+            <div className='flex gap-4'>
+              <div className='w-full'>
+                <Textbox
+                  placeholder='Category (e.g. Product, Marketing)'
+                  type='text'
+                  name='category'
+                  label='Category'
+                  className='w-full rounded'
+                  register={register("category", {
+                    required: "Category is required!",
+                  })}
+                  error={errors.category ? errors.category.message : ""}
+                />
+              </div>
+              <SelectList
+                label='Recurring'
+                lists={RECURRING}
+                selected={recurring}
+                setSelected={setRecurring}
               />
             </div>
             <div className='flex gap-4'>

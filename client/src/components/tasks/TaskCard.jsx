@@ -24,13 +24,24 @@ const ICONS = {
   low: <MdKeyboardArrowDown />,
 };
 
-const TaskCard = ({ task }) => {
+const TaskCard = ({ task, draggable = false, onDragStart = () => {} }) => {
   const { user } = useSelector((state) => state.auth);
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <div className='w-full h-fit bg-white dark:bg-[#1f1f1f] shadow-md p-4 rounded'>
+      <div
+        className={clsx(
+          "w-full h-fit surface-card p-4 animate-fade-in-up card-hover-lift border-l-4",
+          task?.priority === "high"
+            ? "border-l-red-500"
+            : task?.priority === "medium"
+            ? "border-l-orange-400"
+            : "border-l-green-500"
+        )}
+        draggable={draggable}
+        onDragStart={() => onDragStart(task)}
+      >
         <div className='w-full flex justify-between'>
           <div
             className={clsx(
@@ -52,6 +63,21 @@ const TaskCard = ({ task }) => {
               </h4>
             </div>
           </Link>
+          <div className='flex flex-wrap items-center gap-2 mt-1'>
+            <span className='text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'>
+              {task?.category || "General"}
+            </span>
+            {task?.recurring && task.recurring !== "none" && (
+              <span className='text-[11px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-700'>
+                {task.recurring}
+              </span>
+            )}
+            {task?.isArchived && (
+              <span className='text-[11px] px-2 py-0.5 rounded-full bg-gray-200 text-gray-700'>
+                archived
+              </span>
+            )}
+          </div>
           <span className='text-sm text-gray-600 dark:text-gray-400'>
             {formatDate(new Date(task?.date))}
           </span>
